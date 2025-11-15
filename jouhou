@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>［情報Ⅰ］メールの実習 - 詳細ビュー</title>
+    <style>
+        /* --- 全体レイアウト --- */
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f3f3f3; 
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .page-title {
+            color: #333;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .main-layout {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            background-color: #ffffff;
+            border: 1px solid #c8c8c8;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            min-height: 80vh;
+        }
+
+        /* --- 左側のサイドバー（フォルダ） --- */
+        .sidebar {
+            width: 200px;
+            background-color: #f6f8fa;
+            border-right: 1px solid #e0e0e0;
+            padding: 15px 0;
+            flex-shrink: 0;
+        }
+        .folder-list {
+            list-style: none;
+            padding: 0 10px;
+            margin: 0;
+        }
+        .folder-list li {
+            margin-bottom: 5px;
+        }
+        .folder-list a {
+            display: block;
+            padding: 8px 10px;
+            text-decoration: none;
+            color: #333;
+            font-size: 14px;
+            border-radius: 2px;
+            transition: background-color 0.1s;
+        }
+        .folder-list a:hover {
+            background-color: #e0e6ea;
+        }
+        .folder-list .active a {
+            background-color: #c7e0f4;
+            color: #000;
+            font-weight: 600;
+        }
+
+        /* --- 右側のメインコンテンツ --- */
+        .main-content {
+            flex-grow: 1;
+            padding: 0;
+            overflow: hidden;
+        }
+        
+        .content-view {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            display: none;
+            flex-direction: column;
+        }
+        
+        #compose-view {
+            display: flex; 
+        }
+
+        /* --- フォルダリストのスタイル --- */
+        .mail-list-header {
+            background-color: #e0e6ea;
+            padding: 10px 20px;
+            font-weight: 600;
+            border-bottom: 1px solid #c8c8c8;
+            font-size: 16px;
+        }
+        .mail-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            overflow-y: auto;
+        }
+        .mail-list li {
+            padding: 10px 20px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: background-color 0.1s;
+        }
+        .mail-list li:hover {
+            background-color: #f3f3f3;
+        }
+        .mail-list .sender {
+            font-weight: 600;
+            margin-right: 10px;
+            width: 150px;
+            display: inline-block;
+        }
+        .mail-list .subject {
+            font-weight: 400;
+            color: #333;
+        }
+        .mail-list .date {
+            float: right;
+            color: #888;
+            font-size: 12px;
+        }
+
+        /* --- メール詳細ビューのスタイル --- */
+        .mail-detail-header {
+            background-color: #f8f8f8;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 10px 20px;
+        }
+        .detail-control-button {
+            background: none;
+            border: 1px solid #c8c8c8;
+            color: #0078d4;
+            padding: 5px 10px;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .detail-control-button:hover {
+            background-color: #f0f0f0;
+        }
+        .mail-detail-body {
+            padding: 20px;
+            overflow-y: auto;
+            flex-grow: 1;
+        }
+        #detail-subject {
+            font-size: 22px;
+            color: #333;
+            margin-top: 0;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #eaeaea;
+            padding-bottom: 10px;
+        }
+        .detail-meta {
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 20px;
+        }
+        .detail-meta span:first-child {
+            font-weight: 600;
+            color: #000;
+            margin-right: 15px;
+        }
+        #detail-body {
+            white-space: pre-wrap;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        /* --- メッセージ作成フォームのスタイル --- */
+        .header { background-color: #f8f8f8; border-bottom: 1px solid #e0e0e0; padding: 10px 20px; color: #333; font-size: 14px; font-weight: 600; }
+        .form-content { padding: 15px 20px; flex-grow: 1; display: flex; flex-direction: column; }
+        .field-row { display: flex; align-items: center; border-bottom: 1px solid #eaeaea; padding: 5px 0; }
+        label { font-weight: normal; color: #333; width: 60px; flex-shrink: 0; padding-right: 10px; }
+        input[type="email"], input[type="text"] { flex-grow: 1; border: none; padding: 8px 5px; box-sizing: border-box; background-color: transparent; font-size: 14px; }
+        
+        /* ***** ここが本文フォームの変更箇所 ***** */
+        textarea { 
+            width: 100%; 
+            flex-grow: 1;
+            border: none; 
+            padding: 15px 0 0 0; 
+            resize: vertical; /* ユーザーが縦にリサイズできるように設定 */
+            box-sizing: border-box; 
+            font-size: 14px;
+            min-height: 250px; /* 高さの最低値を大きくしました */
+        }
+        /* *************************************** */
+
+        .footer { background-color: #ffffff; border-top: 1px solid #e0e0e0; padding: 10px 20px; }
+        .footer-controls { display: flex; align-items: center; justify-content: space-between; }
+        button { background-color: #0078d4; color: white; padding: 8px 20px; border: none; border-radius: 2px; cursor: pointer; font-size: 14px; font-weight: 600; margin-right: 10px; }
+        button:hover { background-color: #005a9e; }
+        button:disabled { background-color: #c8c8c8; cursor: not-allowed; }
+        .attachment-area { display: flex; align-items: center; font-size: 14px; }
+        #attachment-label { cursor: pointer; color: #0078d4; text-decoration: none; padding: 5px 10px; border: 1px solid #0078d4; border-radius: 2px; margin-right: 10px; }
+        #attachment { display: none; }
+        .file-info { color: #333; font-size: 12px; }
+        .status { margin-top: 10px; padding: 15px; border-radius: 4px; text-align: center; font-size: 14px; clear: both; }
+        .success { background-color: #e6ffed; color: #008744; border: 1px solid #a8e8b8; }
+        .error { background-color: #ffe6e6; color: #cc0000; border: 1px solid #f9a7a7; }
+        .address-explanation { max-width: 800px; margin: 20px auto 0; padding: 15px; background-color: #fff; border: 1px solid #ddd; border-radius: 4px; font-size: 14px; line-height: 1.8; }
+        .address-explanation h3 { color: #0078d4; border-bottom: 2px solid #0078d4; padding-bottom: 5px; margin-top: 0; }
+        .explanation-text { white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+
+<h1 class="page-title">［情報Ⅰ］メールの実習</h1>
+
+<div class="main-layout">
+    
+    <div class="sidebar">
+        <ul class="folder-list">
+            <li><a href="#" data-view="compose-view">＋ 新しいメッセージ</a></li>
+            <hr style="border: none; border-top: 1px solid #e0e0e0; margin: 10px 0;">
+            <li id="inbox-link"><a href="#" data-view="inbox-view">📁 受信フォルダ</a></li>
+            <li id="sent-link"><a href="#" data-view="sent-view">📧 送信フォルダ</a></li>
+            <li id="spam-link"><a href="#" data-view="spam-view">🗑️ 迷惑メールフォルダ</a></li>
+            <li id="compose-link" class="active"><a href="#" data-view="compose-view">✏️ メッセージ作成</a></li>
+        </ul>
+    </div>
+
+    <div class="main-content">
+        
+        <div id="inbox-view" class="content-view">
+            <div class="mail-list-header">受信フォルダ (1件の未読)</div>
+            <ul class="mail-list" data-folder="inbox-view">
+                <li data-view="detail-view" data-from="システム管理者" data-subject="【重要】パスワード変更のお願い" data-body="セキュリティ強化のため、全てのユーザーにパスワードの定期的な変更をお願いしています。&#10;&#10;このメールを受信してから24時間以内に変更を行ってください。&#10;（このメールは自動送信されており、返信はできません。）" data-date="2025/11/14">
+                    <span class="date">2025/11/14</span>
+                    <span class="sender" style="font-weight: bold;">システム管理者</span>
+                    <span class="subject">【重要】パスワード変更のお願い</span>
+                </li>
+                <li data-view="detail-view" data-from="佐藤 (広報部)" data-subject="来週の会議資料について" data-body="お疲れ様です。&#10;来週月曜日の全体会議で使用する広報資料の最終確認をお願いします。&#10;添付ファイルをご確認の上、本日中にフィードバックをいただけますでしょうか。&#10;&#10;よろしくお願いいたします。" data-date="2025/11/13">
+                    <span class="date">2025/11/13</span>
+                    <span class="sender">佐藤 (広報部)</span>
+                    <span class="subject">来週の会議資料について</span>
+                </li>
+            </ul>
+        </div>
+
+        <div id="sent-view" class="content-view">
+            <div class="mail-list-header">送信フォルダ</div>
+            <ul class="mail-list" data-folder="sent-view">
+                <li data-view="detail-view" data-from="自分" data-subject="Re: 〇〇プロジェクトの進捗報告" data-body="〇〇プロジェクトの進捗報告ありがとうございます。&#10;いただいた資料を確認しました。次のアクションについて、明日10時に打ち合わせを設定させてください。&#10;&#10;以上、よろしくお願いいたします。" data-date="2025/11/15">
+                    <span class="date">2025/11/15</span>
+                    <span class="sender">自分</span>
+                    <span class="subject">Re: 〇〇プロジェクトの進捗報告</span>
+                </li>
+                <li data-view="detail-view" data-from="自分" data-subject="打ち合わせ日程のご提案" data-body="お世話になっております。&#10;ご依頼いただいた件について、以下の日程で打ち合わせをさせていただけないでしょうか。&#10;&#10;・11月20日(水) 14:00〜&#10;・11月22日(金) 11:00〜&#10;&#10;ご都合の良い日時をお知らせください。" data-date="2025/11/12">
+                    <span class="date">2025/11/12</span>
+                    <span class="sender">自分</span>
+                    <span class="subject">打ち合わせ日程のご提案</span>
+                </li>
+            </ul>
+        </div>
+
+        <div id="spam-view" class="content-view">
+            <div class="mail-list-header">迷惑メールフォルダ</div>
+            <ul class="mail-list" data-folder="spam-view">
+                <li data-view="detail-view" data-from="Lottery Center" data-subject="🎉あなた様が当選しました！今すぐクリック！" data-body="おめでとうございます！&#10;厳正なる抽選の結果、あなた様が1億円の賞金に当選されました！&#10;&#10;賞金を受け取るには、以下のリンクをクリックし、個人情報をご入力ください。&#10;[危険なリンクの例]&#10;&#10;※このメールは迷惑メールの練習用です。絶対にクリックしないでください。" data-date="2025/11/15">
+                    <span class="date">2025/11/15</span>
+                    <span class="sender">Lottery Center</span>
+                    <span class="subject">🎉あなた様が当選しました！今すぐクリック！</span>
+                </li>
+                <li data-view="detail-view" data-from="unknown" data-subject="【最終警告】アカウントが凍結されます" data-body="ご利用のアカウントに不正アクセスを確認しました。&#10;このまま放置すると、アカウントは即座に凍結されます。&#10;&#10;凍結を解除するためには、こちらをクリックしてログイン情報を再入力してください。&#10;&#10;（注意：これはフィッシング詐欺の典型的な例です。）" data-date="2025/11/14">
+                    <span class="date">2025/11/14</span>
+                    <span class="sender">unknown</span>
+                    <span class="subject">【最終警告】アカウントが凍結されます</span>
+                </li>
+            </ul>
+        </div>
+        
+        <div id="compose-view" class="content-view" style="display: flex;">
+            <div class="container">
+                <div class="header">メッセージ作成</div>
+                
+                <form id="emailForm" class="form-content">
+                    
+                    <div class="field-row">
+                        <label for="to">To:</label>
+                        <input type="email" id="to" name="to" placeholder="送信したい相手のメールアドレスを入力" required>
+                    </div>
+
+                    <div class="field-row">
+                        <label for="cc">CC:</label>
+                        <input type="text" id="cc" name="cc" placeholder="（例: info@example.com, sales@example.com）">
+                    </div>
+
+                    <div class="field-row">
+                        <label for="bcc">BCC:</label>
+                        <input type="text" id="bcc" name="bcc" placeholder="（例: secret@example.com）">
+                    </div>
+                    
+                    <div class="field-row">
+                        <label for="subject">件名:</label>
+                        <input type="text" id="subject" name="subject" placeholder="件名を入力してください" required>
+                    </div>
+                    
+                    <textarea id="body" name="body" placeholder="本文を入力してください..." required></textarea>
+                    
+                    <div class="footer">
+                        <div class="footer-controls">
+                            <button type="submit" id="sendButton">送信</button>
+                            
+                            <div class="attachment-area">
+                                <input type="file" id="attachment">
+                                <label for="attachment" id="attachment-label">📎 添付ファイル</label>
+                                <span id="fileInfo" class="file-info">ファイルを選択してください。</span>
+                            </div>
+                        </div>
+                        <div id="statusMessage" class="status" style="display:none;"></div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div id="detail-view" class="content-view">
+            <div class="mail-detail-header">
+                <button id="backButton" class="detail-control-button">← フォルダに戻る</button>
+                <span id="currentFolderName" style="margin-left: 20px; font-weight: normal; font-size: 14px;"></span>
+            </div>
+            <div class="mail-detail-body">
+                <h2 id="detail-subject"></h2>
+                <div class="detail-meta">
+                    <span id="detail-from"></span>
+                    <span id="detail-date"></span>
+                </div>
+                <pre id="detail-body"></pre>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="address-explanation">
+    <h3>💌 宛先の使い分けについて</h3>
+    <div class="explanation-text">
+        ●To（宛先）：送信したい相手のメールアドレスを入力する
+
+        ●CC（カーボンコピー）：同一内容の電子メールを送信したい相手のメールアドレスを入力する。
+        CCに入力したメールアドレスは全ての受信者が見ることができる。
+        
+        ●BCC（ブラインドカーボンコピー）同一内容の電子メールを送信したい相手のメールアドレスを入力する。To,CCとは異なり、BCCに入力したメールアドレスはほかの受信者に見られることはない。
+    </div>
+</div>
+
+<script>
+    // --- JavaScript（メイン機能） ---
+
+    // フォルダ切り替え機能
+    function showView(targetViewId, folderLinkElement = null) {
+        document.querySelectorAll('.content-view').forEach(view => {
+            view.style.display = 'none';
+        });
+        
+        const targetView = document.getElementById(targetViewId);
+        if (targetView) {
+            targetView.style.display = 'flex'; 
+        }
+        
+        document.querySelectorAll('.folder-list li').forEach(li => {
+            li.classList.remove('active');
+        });
+        if (folderLinkElement) {
+            folderLinkElement.closest('li').classList.add('active');
+        }
+    }
+
+    // サイドバーのリンククリックイベント
+    document.querySelectorAll('.folder-list a').forEach(link => {
+        link.addEventListener('click', function(event) {
+            event.preventDefault(); 
+            const targetViewId = this.getAttribute('data-view');
+            showView(targetViewId, this);
+        });
+    });
+
+    // メールリストアイテムのクリックイベント (メール詳細表示)
+    document.querySelectorAll('.mail-list li').forEach(mailItem => {
+        mailItem.addEventListener('click', function() {
+            const subject = this.getAttribute('data-subject');
+            const from = this.getAttribute('data-from');
+            const body = this.getAttribute('data-body');
+            const date = this.getAttribute('data-date');
+            
+            document.getElementById('detail-subject').textContent = subject;
+            document.getElementById('detail-from').textContent = `送信者: ${from}`;
+            document.getElementById('detail-date').textContent = date;
+            document.getElementById('detail-body').textContent = body;
+            
+            const parentFolderId = this.closest('.mail-list').getAttribute('data-folder');
+            document.getElementById('backButton').setAttribute('data-target-folder', parentFolderId);
+            
+            showView('detail-view');
+        });
+    });
+
+    // 詳細ビューの「フォルダに戻る」ボタンクリックイベント
+    document.getElementById('backButton').addEventListener('click', function() {
+        const targetFolderId = this.getAttribute('data-target-folder');
+        showView(targetFolderId);
+
+        document.querySelectorAll('.folder-list li').forEach(li => {
+            li.classList.remove('active');
+        });
+        const folderLink = document.querySelector(`.folder-list a[data-view="${targetFolderId}"]`);
+        if(folderLink) {
+            folderLink.closest('li').classList.add('active');
+        }
+    });
+
+
+    // 添付ファイル入力要素のイベントリスナー
+    document.getElementById('attachment').addEventListener('change', function() {
+        const fileInfo = document.getElementById('fileInfo');
+        if (this.files.length > 0) {
+            const fileName = this.files[0].name;
+            fileInfo.textContent = `✅ 添付完了: ${fileName}`;
+            fileInfo.style.color = '#008744';
+        } else {
+            fileInfo.textContent = 'ファイルを選択してください。';
+            fileInfo.style.color = '#333';
+        }
+    });
+
+    // フォーム送信シミュレーション (前回と同様)
+    document.getElementById('emailForm').addEventListener('submit', function(event) {
+        event.preventDefault(); 
+        
+        const statusMessage = document.getElementById('statusMessage');
+        const toInput = document.getElementById('to');
+        const subjectInput = document.getElementById('subject');
+        const bodyInput = document.getElementById('body');
+        const sendButton = document.getElementById('sendButton');
+
+        statusMessage.style.display = 'none';
+        
+        // 必須項目チェック
+        if (toInput.value.trim() === '' || subjectInput.value.trim() === '' || bodyInput.value.trim() === '') {
+            statusMessage.textContent = 'To、件名、本文は必ず入力してください。';
+            statusMessage.className = 'status error';
+            statusMessage.style.display = 'block';
+            return;
+        }
+        
+        // 成功メッセージの表示 (シミュレーション)
+        statusMessage.textContent = '✅ 送信完了！ (これは練習であり、実際には送信されていません)';
+        statusMessage.className = 'status success';
+        statusMessage.style.display = 'block';
+
+        sendButton.disabled = true;
+
+        // 5秒後にフォームをリセット
+        setTimeout(() => {
+            statusMessage.style.display = 'none';
+            event.target.reset();
+            sendButton.disabled = false;
+            
+            const fileInfo = document.getElementById('fileInfo');
+            fileInfo.textContent = 'ファイルを選択してください。';
+            fileInfo.style.color = '#333';
+        }, 5000); 
+    });
+</script>
+
+</body>
+</html>
